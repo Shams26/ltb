@@ -1,0 +1,1 @@
+"""CryptoScalp Engine application package."""
