@@ -3,6 +3,7 @@
 import streamlit as st
 
 from app.config import settings
+from app_pages.data import database_ready
 
 st.title("Settings")
 st.caption("Effective local configuration. This page is read-only and never displays secrets.")
@@ -19,7 +20,7 @@ st.dataframe(
         {"Setting": "Minimum setup quality", "Value": f"{settings.min_setup_quality}/100"},
         {"Setting": "A/B minimum net target", "Value": f"${settings.minimum_net_profit_other:.2f}"},
         {"Setting": "C/D minimum net target", "Value": f"${settings.minimum_net_profit_ftf_rftf:.2f}"},
-        {"Setting": "Supabase PostgreSQL configured", "Value": "Yes" if settings.database_configured else "No"},
+        {"Setting": "Supabase PostgreSQL configured", "Value": "Yes" if database_ready() else "No"},
     ],
     hide_index=True,
 )
