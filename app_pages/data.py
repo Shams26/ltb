@@ -1,6 +1,8 @@
 """Bounded read-only queries used by the Streamlit dashboard."""
 
 import asyncio
+from typing import Any
+
 import pandas as pd
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
@@ -8,6 +10,21 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.config import settings
+
+
+def safe_database_error(error: Exception) -> str:
+    """Describe common database failures without exposing a connection string."""
+    original = getattr(error, "orig", error)
+    sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+    if sqlstate in {"28P01", "28000"}:
+        return "Supabase rejected the database username or password. Check the local .env or hosted DATABASE_URL secret."
+    if sqlstate in {"42P01", "42703"}:
+        return "The database schema is missing a table or column. Rerun supabase/schema.sql in the Supabase SQL Editor."
+    if sqlstate == "42501":
+        return "The database role lacks read access. Apply the dashboard reader grants and SELECT policies."
+    if isinstance(original, (TimeoutError, OSError)):
+        return "Could not reach Supabase. Check the pooler host and port, network access, and SSL settings."
+    return "The Supabase query failed. Check the database URL, schema, and read permissions. The connection details are hidden."
 
 
 def dashboard_database_url() -> str | None:
@@ -56,8 +73,8 @@ def read_rows(query: str) -> pd.DataFrame:
 
     try:
         return pd.DataFrame(asyncio.run(fetch()))
-    except Exception:
-        st.error("Could not load Supabase data. Check the local database URL, network access, and that the latest schema is installed.")
+    except Exception as error:
+        st.error(safe_database_error(error))
         return pd.DataFrame()
 
 
